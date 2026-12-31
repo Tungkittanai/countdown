@@ -22,7 +22,7 @@
     --latte:#AF8F6F; --brown:#74512D; --coffee:#543310; --espresso:#402101;
     --ink:var(--coffee); --muted:var(--taupe);
     /* category tones, harmonised to the palette */
-    --c-exam:#B4553A; --c-study:#5F7C86; --c-love:#C77D8A; --c-family:#6F8A5B; --c-work:#C99A3E; --c-other:#8D7E6B;
+    --c-exam:#B4553A; --c-study:#5F7C86; --c-love:#C77D8A; --c-family:#6F8A5B; --c-work:#C99A3E; --c-uni:#8A6A8C; --c-other:#8D7E6B;
     --p:3px; /* pixel unit */
     --pixel:"Silkscreen","Pixelify Sans",monospace;
     --thai:"Chakra Petch",system-ui,sans-serif;
@@ -119,6 +119,8 @@
   .next .kicker{display:block;margin:0 0 6px 2px}
   .row{display:flex;align-items:center;gap:10px;padding:clamp(6px,1.1vh,9px) 8px;cursor:pointer;background:transparent;border:0;width:100%;text-align:left}
   .row:hover{background:var(--cream)}
+  .row.muted .t,.row.muted .n{color:var(--khaki)}
+  .row.pinned .t::after{content:"PIN";font-family:var(--tiny);font-size:8px;color:var(--paper);background:var(--brown);padding:1px 4px;margin-left:7px;vertical-align:2px;letter-spacing:.05em}
   .row .t{flex:1;min-width:0;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .row .d{font-size:13px;color:var(--muted);white-space:nowrap}
   .row .n{font-family:var(--pixel);font-size:15px;color:var(--ink);font-weight:400;min-width:34px;text-align:right}
@@ -275,7 +277,7 @@
       <button class="btn light" type="button" data-go="calendar"><svg class="ic" data-ic="cal"></svg>ดูปฏิทิน</button>
     </div>
     <button class="install" type="button" id="installBtn" hidden><svg class="ic" data-ic="phone"></svg>ติดตั้งเป็นแอปบนมือถือ</button>
-    <div class="sync">saved on this device · v6</div>
+    <div class="sync">saved on this device · v7</div>
   </section>
 
   <!-- ADD / EDIT -->
@@ -315,6 +317,15 @@
         <div class="lbl">หมวดหมู่</div>
         <div class="cats" id="cats" role="group" aria-label="หมวดหมู่"></div>
         <div class="pad3"><input id="customCat" type="text" maxlength="30" placeholder="พิมพ์ชื่อหมวดหมู่เอง"></div>
+      </div>
+      <div class="field">
+        <div class="lbl">หน้าหลัก</div>
+        <div class="cats" id="showOpts" role="radiogroup" aria-label="การแสดงบนหน้าหลัก">
+          <button type="button" class="cat" data-show="" role="radio">นับปกติ</button>
+          <button type="button" class="cat" data-show="pin" role="radio">ปักหมุดตัวเลขใหญ่</button>
+          <button type="button" class="cat" data-show="hide" role="radio">ไม่นับถอยหลัง</button>
+        </div>
+        <div class="hint" id="showHint"></div>
       </div>
       <p class="err" id="formErr" role="alert"></p>
       </div>
@@ -380,6 +391,7 @@
   const CATS=[
     {id:"exam",name:"สอบ",color:"var(--c-exam)"},
     {id:"study",name:"กำหนดการเรียน",color:"var(--c-study)"},
+    {id:"uni",name:"มหาลัย",color:"var(--c-uni)"},
     {id:"love",name:"แฟน",color:"var(--c-love)"},
     {id:"family",name:"ครอบครัว",color:"var(--c-family)"},
     {id:"work",name:"งานนอก",color:"var(--c-work)"},
@@ -394,7 +406,7 @@
   const daysUntil=k=>dayDiff(today(),parse(k));
   const thaiDate=d=>d.getDate()+" "+MONTHS[d.getMonth()]+" "+(d.getFullYear()+543);
   const thaiShort=d=>d.getDate()+" "+MONTHS_S[d.getMonth()]+" "+String(d.getFullYear()+543).slice(2);
-  const catOf=e=>CATS.find(c=>c.id===e.cat)||CATS[5];
+  const catOf=e=>CATS.find(c=>c.id===e.cat)||CATS[CATS.length-1];
   const catLabel=e=>e.cat==="other"&&e.catName?e.catName:catOf(e).name;
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -414,9 +426,9 @@
       if(!ev||!ev.id||!/^\d{4}-\d{2}-\d{2}$/.test(ev.date||"")||!ev.title)continue;
       const rev=ev.rev||1, had=seen[ev.id], i=items.findIndex(x=>x.id===ev.id);
       const rec={id:ev.id,date:ev.date,start:ev.start||"",end:ev.end||"",title:String(ev.title),desc:ev.desc||"",
-        cat:CATS.some(c=>c.id===ev.cat)?ev.cat:"other",catName:ev.catName||"",created:i>=0?items[i].created:Date.now()};
+        cat:CATS.some(c=>c.id===ev.cat)?ev.cat:"other",catName:ev.catName||"",show:ev.show||"",created:i>=0?items[i].created:Date.now()};
       if(had==null){ if(i<0){items.push(rec);added++} seen[ev.id]=rev; changed=true; }
-      else if(rev>had){ if(i>=0)items[i]=rec; seen[ev.id]=rev; changed=true; }
+      else if(rev>had){ if(i>=0){rec.show=items[i].show||"";items[i]=rec} seen[ev.id]=rev; changed=true; }
     }
     if(changed){saveLocal();try{localStorage.setItem(SEEN,JSON.stringify(seen))}catch(e){}renderAll();if(added)toast("เพิ่มกำหนดการใหม่ "+added+" รายการ ✓")}
   }
@@ -466,7 +478,7 @@
   function rowHTML(e,showDate){
     const n=daysUntil(e.date);
     const num=n===0?`<span class="n">D-0</span>`:n<0?`<span class="n" style="color:var(--khaki)">+${-n}<small>วัน</small></span>`:`<span class="n">${n}<small>วัน</small></span>`;
-    return `<button class="row" type="button" data-edit="${e.id}"><span class="sq" style="background:${catOf(e).color}"></span><span class="t">${esc(e.title)}</span>${showDate?`<span class="d">${thaiShort(parse(e.date))}</span>`:(e.start?`<span class="tm">${e.start}</span>`:"")}${num}</button>`;
+    return `<button class="row${e.show==="hide"?" muted":e.show==="pin"?" pinned":""}" type="button" data-edit="${e.id}"><span class="sq" style="background:${catOf(e).color}"></span><span class="t">${esc(e.title)}</span>${showDate?`<span class="d">${thaiShort(parse(e.date))}</span>`:(e.start?`<span class="tm">${e.start}</span>`:"")}${num}</button>`;
   }
   function progressBar(e){
     const SEG=20, start=new Date(e.created||Date.now()); start.setHours(0,0,0,0);
@@ -484,14 +496,22 @@
         <p class="empty">ยังไม่มีกำหนดการ<br>กด “เพิ่มกำหนดการ” เพื่อเริ่มนับถอยหลัง</p>`;
       $("#nextWrap").hidden=true;return;
     }
-    const e=up[0], n=daysUntil(e.date);
-    h.innerHTML=`<span class="kicker">Countdown</span><h2>กำหนดการใกล้สุด</h2>
+    const vis=up.filter(x=>x.show!=="hide");
+    if(!vis.length){
+      h.innerHTML=`<span class="kicker">Countdown</span><h2>กำหนดการใกล้สุด</h2>
+        <div class="count"><span class="num" style="color:var(--tan)">--</span></div>
+        <p class="empty">ทุกกำหนดการตั้งเป็น “ไม่นับถอยหลัง” ไว้<br>ดูได้ในปฏิทิน</p>`;
+      $("#nextWrap").hidden=true;return;
+    }
+    const pinned=vis.find(x=>x.show==="pin");
+    const e=pinned||vis[0], n=daysUntil(e.date);
+    h.innerHTML=`<span class="kicker">${pinned?"Pinned":"Countdown"}</span><h2>${pinned?"ปักหมุดไว้":"กำหนดการใกล้สุด"}</h2>
       <div class="count ${n===0?"dday":n>=100?"long":""}">${n===0?'<span class="num">D-DAY</span>':`<span class="num" data-to="${n}">${n}</span><span class="unit">วัน</span>`}</div>
       ${progressBar(e)}
       <div class="title" role="button" tabindex="0" data-edit="${e.id}">${esc(e.title)}</div>
       <div class="meta">${chip(e)}<span>${thaiDate(parse(e.date))}</span>${e.start?`<span class="tm">${timeTxt(e)}</span>`:""}</div>
       ${e.desc?`<div class="desc">${esc(e.desc)}</div>`:""}`;
-    const rest=up.slice(1,5);
+    const rest=vis.filter(x=>x!==e).slice(0,4);
     $("#nextWrap").hidden=!rest.length;
     $("#nextList").innerHTML=rest.map(x=>rowHTML(x,true)).join("");
     $("#nextList").querySelectorAll(".row").forEach((el,i)=>el.style.setProperty("--i",i));
@@ -531,6 +551,10 @@
   const catsEl=$("#cats");
   catsEl.innerHTML=CATS.map(c=>`<button type="button" class="cat" data-cat="${c.id}" aria-pressed="false"><span class="sq" style="background:${c.color}"></span>${c.name}</button>`).join("");
   function setCat(id){chosenCat=id;catsEl.querySelectorAll(".cat").forEach(b=>b.setAttribute("aria-pressed",b.dataset.cat===id));$("#customCat").style.display=id==="other"?"block":"none"}
+  let chosenShow="";
+  const SHOW_HINT={"":"ขึ้นตัวเลขใหญ่เมื่อเป็นกำหนดการที่ใกล้สุด","pin":"ขึ้นตัวเลขใหญ่หน้าหลักเสมอ แม้มีอันอื่นใกล้กว่า","hide":"ไม่ขึ้นในหน้าหลัก ยังดูได้ในปฏิทิน"};
+  function setShow(v){chosenShow=v||"";document.querySelectorAll("#showOpts .cat").forEach(b=>{const on=b.dataset.show===chosenShow;b.setAttribute("aria-pressed",on);b.setAttribute("aria-checked",on)});$("#showHint").textContent=SHOW_HINT[chosenShow]}
+  $("#showOpts").addEventListener("click",e=>{const b=e.target.closest(".cat");if(b)setShow(b.dataset.show)});
   catsEl.addEventListener("click",e=>{const b=e.target.closest(".cat");if(b){setCat(b.dataset.cat);if(b.dataset.cat==="other")$("#customCat").focus()}});
 
   function openForm({edit,date}){
@@ -542,6 +566,7 @@
     $("#fTitle").value=editing?editing.title:""; $("#fDesc").value=editing?editing.desc||"":"";
     $("#customCat").value=editing&&editing.catName?editing.catName:"";
     setCat(editing?editing.cat:"exam");
+    setShow(editing?editing.show:"");
     $("#formTitle").textContent=editing?"แก้ไขกำหนดการ":"เพิ่มกำหนดการ";
     $("#formKicker").textContent=editing?"Edit deadline":"New deadline";
     const del=$("#delBtn"); del.hidden=!editing; del.querySelector("span").textContent="ลบกำหนดการนี้"; del.dataset.armed="";
@@ -556,9 +581,11 @@
       start:$("#fStart").value, end:$("#fStart").value?$("#fEnd").value:"",
       title, desc:$("#fDesc").value.trim(), cat:chosenCat,
       catName:chosenCat==="other"?$("#customCat").value.trim():"",
+      show:chosenShow,
       created:editing?editing.created:Date.now()
     };
     const was=!!editing;
+    if(rec.show==="pin")items.forEach(x=>{if(x.id!==rec.id&&x.show==="pin")x.show=""});
     upsert(rec); formOpen=false; toast(was?"แก้ไขแล้ว ✓":"เพิ่มกำหนดการแล้ว ✓"); go("home");
   });
   $("#delBtn").addEventListener("click",function(){

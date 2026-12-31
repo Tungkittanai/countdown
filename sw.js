@@ -1,6 +1,6 @@
 // Offline support. Pages and events.json always try the network first (bypassing the
 // browser's HTTP cache, which GitHub Pages sets to 10 minutes); cached copy is the offline fallback.
-const CACHE = "countdown-v6";
+const CACHE = "countdown-v7";
 const CORE = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable.png", "events.json"];
 
 self.addEventListener("install", e => {
